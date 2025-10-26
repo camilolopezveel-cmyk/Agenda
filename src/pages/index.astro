@@ -1,0 +1,32 @@
+---
+
+---
+
+<html lang="es">
+	<head>
+		<meta charset="utf-8" />
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<meta name="viewport" content="width=device-width" />
+		<meta name="generator" content={Astro.generator} />
+		<title>Agenda</title>
+		<link rel="stylesheet" href="/src/styles/global.css" />
+	</head>
+	<body>
+		<section style="text-align: center; padding: 4rem 2rem;">
+			<h1 style="font-size: 3rem; margin-bottom: 1rem;">Bienvenidos a la agenda de tareas</h1>
+			<p style="font-size: 1.2rem; margin-bottom: 2rem;">Esta es una web sencilla para gestionar tus tareas diarias.</p>
+			<p style="font-size: 1.1rem; margin-bottom: 2rem;">Puedes agregar, editar y eliminar tareas según tus necesidades.</p>
+			<p style="font-size: 1.1rem; margin-bottom: 3rem;">¡Empieza a organizar tu día ahora!</p>
+			<button id="login-btn" type="button" style="font-size: 1.2rem; padding: 1rem 2rem;">Iniciar Sesión</button>
+		</section>
+
+		<script>
+			const loginBtn = document.getElementById('login-btn')
+			if (loginBtn) loginBtn.addEventListener('click', () => {
+				// redirige a la página de login (src/pages/login.astro -> /login)
+				window.location.href = 'iniciar'
+			})
+		</script>
+	</body>
+</html>

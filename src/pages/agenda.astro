@@ -1,0 +1,224 @@
+---
+---
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+  <link rel="stylesheet" href="/src/styles/global.css" />
+  <title>Agenda</title>
+</head>
+
+  <section style="max-width:900px;margin:32px auto;padding:16px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+      <h1>Agenda de Tareas</h1>
+      <button id="logout-btn" style="background-color: #e74c3c; color: white; border: none; padding: 0.5rem 1rem; border-radius: 0.5rem; cursor: pointer;">Cerrar Sesión</button>
+    </div>
+    <p class="size-16">Añade tareas con fecha y hora, márcalas como completadas y revisa las completadas.</p>
+
+    <form id="task-form" aria-label="Agregar tarea" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;">
+      <input id="task-input" type="text" placeholder="Descripción de la tarea" required style="flex:1;min-width:200px;padding:8px" />
+      <input id="task-date" type="date" aria-label="Fecha de vencimiento" style="padding:8px" />
+      <input id="task-time" type="time" aria-label="Hora de vencimiento" style="padding:8px" />
+      <select id="task-category" aria-label="Categoría de la tarea" style="padding:8px">
+        <option value="General">General</option>
+        <option value="Trabajo">Trabajo</option>
+        <option value="Personal">Personal</option>
+        <option value="Estudios">Estudios</option>
+        <option value="Eventos">Eventos</option>
+        <option value="Fiestas">Fiestas</option>
+        <option value="Compras">Compras</option>
+        <option value="Pagos">Pagos</option>
+      </select>
+      <button type="submit" id="add-btn" style="padding:8px 12px">Agregar</button>
+      <button type="button" id="toggle-view-btn" aria-pressed="false" style="padding:8px 12px">Mostrar completadas</button>
+    </form>
+
+    <h2 id="list-title" style="margin-top:24px">Tareas pendientes</h2>
+    <ul id="task-list" aria-live="polite" style="list-style:none;padding:0;margin-top:8px;"></ul>
+  </section>
+</DefaultLayout>
+
+<script type="module">
+  const STORAGE_PREFIX = 'todo-tasks'
+  const currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null')
+  const STORAGE_KEY = currentUser ? `${STORAGE_PREFIX}-${currentUser.id}` : STORAGE_PREFIX
+
+  let tasks = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]')
+  let showCompleted = false
+
+  const listEl = document.getElementById('task-list')
+  const form = document.getElementById('task-form')
+  const input = document.getElementById('task-input')
+  const dateInput = document.getElementById('task-date')
+  const timeInput = document.getElementById('task-time')
+  const categoryInput = document.getElementById('task-category')
+  const toggleBtn = document.getElementById('toggle-view-btn')
+  const titleEl = document.getElementById('list-title')
+
+  function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)) }
+
+  function formatDue(dueDate, dueTime) {
+    if (!dueDate) return ''
+    const parts = dueDate.split('-') // YYYY-MM-DD
+    if (parts.length !== 3) return dueDate
+    const [year, month, day] = parts
+    const datePart = `${day}/${month}/${year}`
+    return dueTime ? `${datePart} ${dueTime}` : datePart
+  }
+
+  function render() {
+    listEl.innerHTML = ''
+    const visible = tasks.filter(t => showCompleted ? t.completed : !t.completed)
+    if (visible.length === 0) {
+      const empty = document.createElement('li')
+      empty.textContent = showCompleted ? 'No hay tareas completadas.' : 'No hay tareas pendientes.'
+      empty.style.color = '#666'
+      listEl.appendChild(empty)
+      titleEl.textContent = showCompleted ? 'Tareas completadas' : 'Tareas pendientes'
+      toggleBtn.textContent = showCompleted ? 'Mostrar pendientes' : 'Mostrar completadas'
+      toggleBtn.setAttribute('aria-pressed', String(showCompleted))
+      return
+    }
+
+    visible.forEach(task => {
+      const li = document.createElement('li')
+      li.style.display = 'flex'
+      li.style.alignItems = 'center'
+      li.style.justifyContent = 'space-between'
+      li.style.gap = '12px'
+      li.style.padding = '8px 0'
+      li.style.borderBottom = '1px solid rgba(0,0,0,0.06)'
+
+      const left = document.createElement('div')
+      left.style.display = 'flex'
+      left.style.alignItems = 'center'
+      left.style.gap = '8px'
+      left.style.flex = '1'
+
+      const checkbox = document.createElement('input')
+      checkbox.type = 'checkbox'
+      checkbox.checked = !!task.completed
+      checkbox.dataset.id = task.id
+      checkbox.setAttribute('aria-label', 'Marcar tarea como completada')
+
+      const textWrap = document.createElement('div')
+      textWrap.style.display = 'flex'
+      textWrap.style.flexDirection = 'column'
+      textWrap.style.gap = '4px'
+      textWrap.style.flex = '1'
+
+      const label = document.createElement('span')
+      label.textContent = task.text
+      label.style.wordBreak = 'break-word'
+      if (task.completed) label.style.textDecoration = 'line-through'
+      if (task.important) label.style.fontWeight = '600'
+
+      const metaWrap = document.createElement('div')
+      metaWrap.style.display = 'flex'
+      metaWrap.style.gap = '8px'
+      metaWrap.style.alignItems = 'center'
+
+      const due = document.createElement('small')
+      due.style.color = '#6b7280'
+      due.textContent = task.dueDate ? `Vence: ${formatDue(task.dueDate, task.dueTime)}` : ''
+      if (due.textContent) metaWrap.appendChild(due)
+
+      textWrap.appendChild(label)
+      textWrap.appendChild(due)
+
+      left.appendChild(checkbox)
+      left.appendChild(textWrap)
+
+      if (task.category && task.category !== 'General') {
+        const categoryBadge = document.createElement('span')
+        categoryBadge.textContent = task.category
+        categoryBadge.style.fontSize = '10px'
+        categoryBadge.style.fontWeight = '500'
+        categoryBadge.style.padding = '2px 6px'
+        categoryBadge.style.borderRadius = '12px'
+        categoryBadge.style.backgroundColor = 'rgba(0,0,0,0.05)'
+        categoryBadge.style.color = '#333'
+        left.appendChild(categoryBadge)
+      }
+
+      const actions = document.createElement('div')
+      actions.style.display = 'flex'
+      actions.style.gap = '8px'
+      actions.style.alignItems = 'center'
+
+      const del = document.createElement('button')
+      del.textContent = 'Eliminar'
+      del.dataset.id = task.id
+      del.style.padding = '6px 10px'
+
+      actions.appendChild(del)
+
+      li.appendChild(left)
+      li.appendChild(actions)
+      listEl.appendChild(li)
+    })
+
+    titleEl.textContent = showCompleted ? 'Tareas completadas' : 'Tareas pendientes'
+    toggleBtn.textContent = showCompleted ? 'Mostrar pendientes' : 'Mostrar completadas'
+    toggleBtn.setAttribute('aria-pressed', String(showCompleted))
+  }
+
+  form.addEventListener('submit', e => {
+    e.preventDefault()
+    const text = input.value.trim()
+    if (!text) return
+    const dueDate = dateInput.value || ''
+    const dueTime = timeInput.value || ''
+    const category = categoryInput.value
+    tasks.push({
+      id: Date.now().toString(),
+      text,
+      completed: false,
+      dueDate,
+      dueTime,
+      category
+    })
+    save()
+    input.value = ''
+    dateInput.value = ''
+    timeInput.value = ''
+    categoryInput.value = 'General'
+    if (!showCompleted) render()
+  })
+
+  listEl.addEventListener('click', e => {
+    const id = e.target.dataset?.id
+    if (!id) return
+    if (e.target.tagName === 'BUTTON') {
+      tasks = tasks.filter(t => t.id !== id)
+      save()
+      render()
+    }
+  })
+
+  listEl.addEventListener('change', e => {
+    const id = e.target.dataset?.id
+    if (!id) return
+    const task = tasks.find(t => t.id === id)
+    if (!task) return
+    task.completed = e.target.checked
+    save()
+    render()
+  })
+
+  toggleBtn.addEventListener('click', () => {
+    showCompleted = !showCompleted
+    render()
+  })
+
+  // logout functionality
+  const logoutBtn = document.getElementById('logout-btn')
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', () => {
+      localStorage.removeItem('currentUser')
+      window.location.href = '/'
+    })
+  }
+
+  // initial render
+  render()
+</script>

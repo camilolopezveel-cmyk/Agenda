@@ -1,0 +1,48 @@
+---
+---
+<html lang="es">
+	<head>
+		<meta charset="utf-8" />
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+		<meta name="viewport" content="width=device-width" />
+		<title>Agenda</title>
+		<link rel="stylesheet" href="/src/styles/global.css" />
+	</head>
+	<body>
+<section aria-labelledby="login-heading" style="max-width:480px;margin:48px auto;padding:16px;">
+  <h1 id="login-heading">Iniciar sesión</h1>
+
+  <form id="login-form" aria-label="Formulario de inicio de sesión" style="display:flex;flex-direction:column;gap:8px;">
+    <label for="login-email" class="sr-only">Correo electrónico</label>
+    <input id="login-email" name="email" type="email" placeholder="Correo" required />
+
+    <label for="login-password" class="sr-only">Contraseña</label>
+    <input id="login-password" name="password" type="password" placeholder="Contraseña" required />
+
+    <div style="display:flex;gap:8px;margin-top:8px;">
+      <button type="submit">Entrar</button>
+      <a href="/registro"><button type="button">Registrarse</button></a>
+    </div>
+  </form>
+</section>
+
+<script type="module">
+  const form = document.getElementById('login-form')
+
+  if (form) {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault()
+      const email = document.getElementById('login-email').value.trim().toLowerCase()
+      const password = document.getElementById('login-password').value
+      const users = JSON.parse(localStorage.getItem('users') || '[]')
+      const user = users.find(u => u.email === email && u.password === password)
+      if (!user) {
+        alert('Credenciales inválidas')
+        return
+      }
+      localStorage.setItem('currentUser', JSON.stringify(user))
+      // redirige a la página de la agenda tras iniciar sesión
+      window.location.href = 'agenda'
+    })
+  }
+</script>
